@@ -1,0 +1,157 @@
+<div class="w-full max-w-4xl mx-auto pt-10 view-container">
+  <div class="text-center mb-8">
+    <h1 class="text-5xl md:text-6xl font-extrabold mb-2">
+      <span class="bg-gradient-to-r from-red-500 to-yellow-500 text-transparent bg-clip-text">Video Analyzer</span>
+    </h1>
+    <p class="text-slate-500 dark:text-slate-400 text-lg">Get AI-powered suggestions to improve your video's performance.</p>
+  </div>
+
+  <div class="bg-white/60 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl shadow-red-500/10 dark:shadow-red-900/10 p-6 md:p-8 transition-colors duration-300">
+    <!-- Input Section -->
+    <div class="flex flex-col sm:flex-row gap-4">
+      <input type="text" [value]="videoUrl()" (input)="updateUrl($event)" (keydown.enter)="analyzeVideo()" placeholder="Enter a YouTube video URL..." class="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-200 rounded-md border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all" [disabled]="loading()">
+      <button (click)="analyzeVideo()" [disabled]="!videoUrl().trim() || loading()" class="w-full sm:w-auto flex items-center justify-center px-6 py-3 bg-red-600 text-white font-semibold rounded-md hover:bg-red-700 disabled:bg-slate-300 dark:disabled:bg-slate-600 disabled:cursor-not-allowed disabled:text-slate-500 dark:disabled:text-slate-400 transition-all duration-300 whitespace-nowrap">
+        @if(loading()) { 
+          <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> 
+          Analyzing... 
+        } @else { 
+          <span>Analyze Video</span> 
+        }
+      </button>
+    </div>
+
+    <!-- Error Message -->
+    @if (error()) {
+      <div class="mt-8 bg-red-100 dark:bg-red-900/50 border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg" role="alert">
+        <strong class="font-bold">Oops! </strong>
+        <span class="block sm:inline">{{ error() }}</span>
+      </div>
+    }
+
+    <!-- Loading Skeletons -->
+    @if (loading() && analysisState() === 'analyzing') {
+      <div class="mt-8 grid md:grid-cols-2 gap-8">
+        <div class="animate-pulse space-y-4">
+          <div class="h-48 w-full bg-slate-200 dark:bg-slate-700 rounded-lg transition-colors duration-300"></div>
+          <div class="h-6 w-3/4 bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+          <div class="h-4 w-1/2 bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+          <div class="h-4 w-full bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+          <div class="h-4 w-5/6 bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+        </div>
+        <div class="animate-pulse space-y-4">
+          <div class="h-8 w-1/3 bg-slate-200 dark:bg-slate-700 rounded mb-4 transition-colors duration-300"></div>
+          <div class="h-12 w-full bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+          <div class="h-12 w-full bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+          <div class="h-12 w-full bg-slate-200 dark:bg-slate-700 rounded transition-colors duration-300"></div>
+        </div>
+      </div>
+    }
+    
+    <!-- Results Section -->
+    @if (videoDetails() && analysisState() === 'done') {
+      <div class="mt-8 grid lg:grid-cols-2 gap-8 results-container">
+        <!-- Left Column: Current Video Details -->
+        <div>
+          <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-4">Current Video Details</h2>
+          <div class="space-y-4">
+            <img [src]="videoDetails()!.snippet.thumbnails.high.url" [alt]="videoDetails()!.snippet.title" class="w-full rounded-lg aspect-video object-cover border border-slate-200 dark:border-slate-700 transition-colors duration-300">
+            <h3 class="text-xl font-semibold text-slate-900 dark:text-slate-100">{{ videoDetails()!.snippet.title }}</h3>
+            
+            <div class="flex items-center gap-4 text-slate-500 dark:text-slate-400 text-sm">
+                <span>{{ formatNumber(videoDetails()!.statistics.viewCount) }} views</span>
+                <span>{{ formatNumber(videoDetails()!.statistics.likeCount) }} likes</span>
+                <span>{{ formatNumber(videoDetails()!.statistics.commentCount) }} comments</span>
+            </div>
+
+            @if(videoDetails()!.snippet.tags?.length) {
+              <div>
+                <h4 class="text-md font-semibold text-slate-700 dark:text-slate-300 mb-2">Current Tags:</h4>
+                <div class="flex flex-wrap gap-2">
+                  @for(tag of videoDetails()!.snippet.tags; track tag; let i = $index) {
+                    @if (i < 10) {
+                      <span class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium px-2 py-1 rounded-full transition-colors duration-300">{{ tag }}</span>
+                    }
+                  }
+                  @if (videoDetails()!.snippet.tags!.length > 10) {
+                    <span class="text-slate-500 dark:text-slate-400 text-xs font-medium p-1">+{{ videoDetails()!.snippet.tags!.length - 10 }} more</span>
+                  }
+                </div>
+              </div>
+            }
+            
+            <div>
+              <h4 class="text-md font-semibold text-slate-700 dark:text-slate-300 mb-2">Current Description (excerpt):</h4>
+              <p class="text-sm text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900/50 p-3 rounded-md border border-slate-200 dark:border-slate-700 max-h-32 overflow-y-auto transition-colors duration-300">
+                {{ videoDetails()!.snippet.description || 'No description provided.' }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: AI Suggestions -->
+        <div>
+          <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-4">
+            <span class="bg-gradient-to-r from-purple-500 to-pink-500 text-transparent bg-clip-text">AI Suggestions</span>
+          </h2>
+          <div class="space-y-6">
+            <!-- Suggested Titles -->
+            @if(suggestedTitles().length > 0) {
+              <div>
+                <h3 class="text-xl font-semibold text-slate-700 dark:text-slate-300 mb-3">Suggested Titles</h3>
+                <div class="space-y-3">
+                  @for(title of suggestedTitles(); track title) {
+                    <app-title-card [title]="title"></app-title-card>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Suggested Tags -->
+            @if (suggestedTags().length > 0) {
+              <div>
+                <div class="flex justify-between items-center mb-3">
+                  <h3 class="text-xl font-semibold text-slate-700 dark:text-slate-300">Suggested Tags</h3>
+                  <div class="flex items-center gap-2">
+                    <button (click)="shareSuggestions('twitter', 'tags')" title="Share on Twitter" class="shrink-0 flex items-center justify-center h-8 w-8 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-sky-500 text-slate-600 dark:text-slate-300 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-100 dark:focus:ring-offset-slate-800 focus:ring-sky-500">
+                      <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+                    </button>
+                    <button (click)="shareSuggestions('facebook', 'tags')" title="Share on Facebook" class="shrink-0 flex items-center justify-center h-8 w-8 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-blue-600 text-slate-600 dark:text-slate-300 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-100 dark:focus:ring-offset-slate-800 focus:ring-blue-600">
+                        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/></svg>
+                    </button>
+                    <button (click)="copyToClipboard(suggestedTags().join(', '), 'all_tags')" [class]="'shrink-0 px-3 py-1.5 rounded-md text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-100 dark:focus:ring-offset-slate-800 ' + (copied() === 'all_tags' ? 'bg-green-500 text-white focus:ring-green-400' : 'bg-slate-200 dark:bg-slate-600 hover:bg-purple-600 text-slate-700 dark:text-slate-300 hover:text-white focus:ring-purple-500')">
+                      @if (copied() === 'all_tags') { <span>Copied!</span> } @else { <span>Copy All</span> }
+                    </button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2 p-3 bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors duration-300">
+                  @for (tag of suggestedTags(); track tag) { <span class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium px-2.5 py-1 rounded-full transition-colors duration-300">{{ tag }}</span> }
+                </div>
+              </div>
+            }
+            
+            <!-- Suggested Description -->
+            @if (suggestedDescription()) {
+              <div>
+                <div class="flex justify-between items-center mb-3">
+                  <h3 class="text-xl font-semibold text-slate-700 dark:text-slate-300">Suggested Description</h3>
+                  <div class="flex items-center gap-2">
+                    <button (click)="shareSuggestions('twitter', 'description')" title="Share on Twitter" class="shrink-0 flex items-center justify-center h-8 w-8 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-sky-500 text-slate-600 dark:text-slate-300 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-100 dark:focus:ring-offset-slate-800 focus:ring-sky-500">
+                      <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+                    </button>
+                    <button (click)="shareSuggestions('facebook', 'description')" title="Share on Facebook" class="shrink-0 flex items-center justify-center h-8 w-8 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-blue-600 text-slate-600 dark:text-slate-300 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-100 dark:focus:ring-offset-slate-800 focus:ring-blue-600">
+                        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/></svg>
+                    </button>
+                    <button (click)="copyToClipboard(suggestedDescription(), 'description')" [class]="'shrink-0 px-3 py-1.5 rounded-md text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-100 dark:focus:ring-offset-slate-800 ' + (copied() === 'description' ? 'bg-green-500 text-white focus:ring-green-400' : 'bg-slate-200 dark:bg-slate-600 hover:bg-purple-600 text-slate-700 dark:text-slate-300 hover:text-white focus:ring-purple-500')">
+                        @if (copied() === 'description') { <span>Copied!</span> } @else { <span>Copy</span> }
+                      </button>
+                  </div>
+                </div>
+                <textarea readonly class="w-full h-48 p-3 bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 whitespace-pre-wrap focus:outline-none focus:ring-2 focus:ring-purple-500 transition-colors duration-300">{{ suggestedDescription() }}</textarea>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
